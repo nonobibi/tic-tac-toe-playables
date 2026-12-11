@@ -1,0 +1,19 @@
+{
+  "forciblySetPlatformId": "playgama",
+  "loadingScreenType": "none",
+  "advertisement": {
+    "interstitial": {
+      "placementFallback": "default"
+    },
+    "initialInterstitialDelay": 0
+  },
+  "dailyRewards": {
+    "cycle": false,
+    "resetOnMiss": false
+  },
+  "device": {
+    "supportedOrientations": [
+      "portrait"
+    ]
+  }
+}
