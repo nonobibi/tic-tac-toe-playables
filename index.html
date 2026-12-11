@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#10152b">
 <title>Tic Tac Toe — Neon Arena</title>
+
 <script
   src="https://bridge.playgama.com/v2/stable/playgama-bridge.js"
   onerror="console.error('Playgama Bridge SDK failed to load');">
@@ -272,8 +273,6 @@ $('losses').textContent=stats.losses;
 
 async function saveStats(){
 const data=JSON.stringify(stats);
-
-/* Keep a local backup for browser previews and SDK failures. */
 try{localStorage.setItem(STORAGE_KEY,data);}catch(e){}
 
 if(isBridge()&&bridge.storage&&typeof bridge.storage.set==='function'){
@@ -572,7 +571,6 @@ $('newRound').addEventListener('click',startRound);
 $('backBtn').addEventListener('click',async()=>{
 game.classList.add('hidden');
 home.classList.remove('hidden');
-await maybeInterstitial();
 renderStats();
 });
 
@@ -606,6 +604,7 @@ try{
 bridge=window.bridge;
 await bridge.initialize();
 bridgeReady=true;
+console.log('Playgama Bridge initialized successfully.');
 
 /* Handle platform pause and resume events. */
 if(bridge.platform&&typeof bridge.platform.on==='function'&&bridge.EVENT_NAME){
