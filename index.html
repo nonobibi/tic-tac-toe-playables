@@ -290,8 +290,22 @@ let loaded=false;
 if(isBridge()&&bridge.storage&&typeof bridge.storage.get==='function'){
 try{
 const values=await bridge.storage.get([STORAGE_KEY]);
-if(values&&values[0]){
-const parsed=JSON.parse(values[0]);
+
+let storedValue=null;
+
+if(Array.isArray(values)){
+storedValue=values[0];
+}else if(values&&typeof values==='object'){
+storedValue=values[STORAGE_KEY]??values[0]??null;
+}else{
+storedValue=values;
+}
+
+if(storedValue!==null&&storedValue!==undefined){
+const parsed=typeof storedValue==='string'
+?JSON.parse(storedValue)
+:storedValue;
+
 if(parsed&&parsed.version===2){
 stats={...DEFAULTS,...parsed};
 loaded=true;
@@ -602,12 +616,15 @@ return;
 
 try{
 bridge=window.bridge;
+
+/* Initialize the official Playgama Bridge SDK. */
 await bridge.initialize();
 bridgeReady=true;
 console.log('Playgama Bridge initialized successfully.');
 
 /* Handle platform pause and resume events. */
 if(bridge.platform&&typeof bridge.platform.on==='function'&&bridge.EVENT_NAME){
+
 if(bridge.EVENT_NAME.PAUSE_STATE_CHANGED){
 bridge.platform.on(
 bridge.EVENT_NAME.PAUSE_STATE_CHANGED,
@@ -622,6 +639,7 @@ bridge.EVENT_NAME.AUDIO_STATE_CHANGED,
 audioEnabled=>{
 soundOn=!!audioEnabled;
 updateSoundButton();
+
 if(!soundOn&&audioCtx&&audioCtx.state==='running'){
 audioCtx.suspend().catch(()=>{});
 }else if(soundOn&&audioCtx&&audioCtx.state==='suspended'){
@@ -632,33 +650,37 @@ audioCtx.resume().catch(()=>{});
 }
 }
 
-/* Read saved game statistics before game_ready. */
-await loadStats();
-
-/* Wait for the first playable frame. */
-await new Promise(resolve=>{
-requestAnimationFrame(()=>requestAnimationFrame(resolve));
-});
-
-/* Send game_ready once only, after the game is ready. */
+/* Send game_ready without waiting for cloud statistics. */
 if(!gameReadySent&&bridge.platform&&
 typeof bridge.platform.sendMessage==='function'){
-await bridge.platform.sendMessage('game_ready');
+
+try{
 gameReadySent=true;
+await bridge.platform.sendMessage('game_ready');
 console.log('Playgama Game Ready signal sent.');
+}catch(messageError){
+gameReadySent=false;
+console.error('Playgama game_ready message failed:',messageError);
+}
+
 }else if(!bridge.platform||
 typeof bridge.platform.sendMessage!=='function'){
 console.error('Playgama platform.sendMessage is unavailable.');
 }
 
+/* Load saved statistics after the ready signal. */
+loadStats().catch(error=>{
+console.warn('Statistics loading failed:',error);
+});
+
 }catch(e){
 console.error('Playgama Bridge initialization failed:',e);
 bridgeReady=false;
-await loadStats();
+loadStats().catch(()=>{});
 }
 }
 
-/* Render the game immediately; Bridge setup runs safely afterward. */
+/* Render the game immediately; Bridge setup runs afterward. */
 renderStats();
 renderBoard();
 initBridge();
